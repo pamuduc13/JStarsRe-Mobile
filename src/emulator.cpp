@@ -332,6 +332,11 @@ void Emulator::PrepareWindow(std::filesystem::path file, std::vector<std::string
     }
 
     EmulatorSettings.Load(id);
+    if (id == "CUSA01593") {
+        // J-Stars Victory VS+ crashes (PM4 type 0) without copied GPU buffers; J-Project
+        // Re:+'s own launcher forces this on as well.
+        EmulatorSettings.SetCopyGpuBuffers(true, true);
+    }
     // Switch to configured log
     Common::Log::Switch((!id.empty() && EmulatorSettings.IsLogSeparate()) ? id + ".log"
                                                                           : "shad_log.txt");
