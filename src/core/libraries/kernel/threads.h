@@ -28,6 +28,8 @@ int PS4_SYSV_ABI posix_pthread_create(PthreadT* thread, const PthreadAttrT* attr
                                       PthreadEntryFunc start_routine, void* arg);
 
 int PS4_SYSV_ABI posix_pthread_join(PthreadT pthread, void** thread_return);
+
+void PS4_SYSV_ABI posix_pthread_exit(void* status);
 int PS4_SYSV_ABI posix_pthread_detach(PthreadT pthread);
 
 int PS4_SYSV_ABI posix_pthread_mutexattr_init(PthreadMutexAttrT* attr);

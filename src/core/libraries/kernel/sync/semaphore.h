@@ -19,9 +19,9 @@
 #endif
 
 #ifdef SHADPS4_ENABLE_FEX_GUEST_CPU
-namespace Core::Fex {
+namespace AetherPS4::Fex {
 void FlushPendingGuestOrbisSignal() noexcept;
-} // namespace Core::Fex
+} // namespace AetherPS4::Fex
 #endif
 
 namespace Libraries::Kernel {

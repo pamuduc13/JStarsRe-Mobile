@@ -2412,7 +2412,10 @@ EngineResult<Core::GuestExecutionState> GuestEngine::CallGuest(
   if (thread == nullptr) return Failure(EngineStage::Thread, ENXIO);
   const auto executable = ImplState->Syscalls->QueryGuestExecutableRange(thread, rip);
   if (executable.Size == 0) return Failure(EngineStage::Mapping, EFAULT);
-  if (arguments.size() > 7) return Failure(EngineStage::Request, E2BIG);
+  // Up to 6 integer arguments go in registers; the rest go on the guest stack.
+  // The HLE dispatcher restores the whole guest frame (RSP included) after the
+  // host handler returns, so lowering RSP here does not leak into the caller.
+  if (arguments.size() > 16) return Failure(EngineStage::Request, E2BIG);
   if (vector_arguments.size() > 8) return Failure(EngineStage::Request, E2BIG);
 
   auto& frame = thread->CurrentFrame->State;
@@ -2429,15 +2432,26 @@ EngineResult<Core::GuestExecutionState> GuestEngine::CallGuest(
   for (size_t index = 0; index < registerCount; ++index) {
     frame.gregs[argumentRegisters[index]] = arguments[index];
   }
-  if (arguments.size() == 7) {
-    const auto rsp = frame.gregs[FEXCore::X86State::REG_RSP];
-    if (rsp < sizeof(uint64_t) ||
-        !ImplState->Syscalls->IsWritableRange(thread, rsp - sizeof(uint64_t),
-                                               sizeof(uint64_t))) {
+  if (arguments.size() > argumentRegisters.size()) {
+    // The JIT callback entry does RSP -= 16 and stores the return address at the new
+    // RSP, so the callee reads stack argument i at (RSP_before - 8) + 8 * i. Lower RSP
+    // in 16-byte steps (keeping its alignment) until every stack argument fits below
+    // the original RSP.
+    const size_t stackCount = arguments.size() - argumentRegisters.size();
+    const uint64_t oldRsp = frame.gregs[FEXCore::X86State::REG_RSP];
+    const uint64_t extraBytes = ((stackCount * sizeof(uint64_t) - sizeof(uint64_t)) + 15) & ~uint64_t {15};
+    const uint64_t newRsp = oldRsp - extraBytes;
+    const uint64_t firstSlot = newRsp - sizeof(uint64_t);
+    if (oldRsp < extraBytes + 2 * sizeof(uint64_t) ||
+        !ImplState->Syscalls->IsWritableRange(thread, firstSlot - sizeof(uint64_t),
+                                               (stackCount + 1) * sizeof(uint64_t))) {
       return Failure(EngineStage::Mapping, EFAULT);
     }
-    std::memcpy(reinterpret_cast<void*>(rsp - sizeof(uint64_t)), &arguments[6],
-                sizeof(uint64_t));
+    for (size_t index = 0; index < stackCount; ++index) {
+      std::memcpy(reinterpret_cast<void*>(firstSlot + index * sizeof(uint64_t)),
+                  &arguments[argumentRegisters.size() + index], sizeof(uint64_t));
+    }
+    frame.gregs[FEXCore::X86State::REG_RSP] = newRsp;
   }
 
   BridgeSyscallHandler::InvocationState invocation;

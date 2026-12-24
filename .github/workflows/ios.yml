@@ -77,6 +77,9 @@ jobs:
           cmake --build "$FEX_BUILD_DIR" --parallel
           find "$FEX_BUILD_DIR" -name '*.a' -not -path '*/CMakeFiles/*' | sort
 
+      - name: Build host protoc
+        run: echo "HOST_PROTOC=$(bash runtime/scripts/build-host-protoc.sh | tail -n 1)" >> "$GITHUB_ENV"
+
       - name: Configure shadps4_ios
         run: |
           cmake -S . -B "$BUILD_DIR" -G Ninja \
@@ -89,6 +92,7 @@ jobs:
             -DENABLE_FEX_GUEST_CPU=ON \
             -DFEXCORE_GUEST_CPU_SOURCE_DIR="$PWD/runtime/sources/fexcore-darwin" \
             -DFEXCORE_GUEST_CPU_BUILD_DIR="$PWD/$FEX_BUILD_DIR" \
+            -DSHADNET_PROTOC_EXECUTABLE="$HOST_PROTOC" \
             -DENABLE_DISCORD_RPC=OFF \
             -DENABLE_UPDATER=OFF \
             -DENABLE_TESTS=OFF

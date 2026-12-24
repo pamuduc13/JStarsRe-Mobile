@@ -361,6 +361,30 @@ else()
     get_directory_property(SSL_DEPENDENCIES DIRECTORY libressl DEFINITION OPENSSL_LIBS)
 endif()
 
+# abseil (for protobuf)
+if (NOT TARGET absl::strings)
+    add_subdirectory(abseil-cpp EXCLUDE_FROM_ALL)
+endif()
+
+# protobuf (shadNet client). Host protoc is only built for native builds; cross builds
+# pass SHADNET_PROTOC_EXECUTABLE (see the top-level CMakeLists.txt).
+set(protobuf_BUILD_TESTS              OFF CACHE INTERNAL "")
+set(protobuf_BUILD_EXAMPLES           OFF CACHE INTERNAL "")
+if (CMAKE_CROSSCOMPILING)
+    set(protobuf_BUILD_PROTOC_BINARIES OFF CACHE INTERNAL "")
+else()
+    set(protobuf_BUILD_PROTOC_BINARIES ON  CACHE INTERNAL "")
+endif()
+set(protobuf_INSTALL                  OFF CACHE INTERNAL "")
+set(protobuf_WITH_ZLIB                OFF CACHE INTERNAL "")
+set(protobuf_BUILD_SHARED_LIBS        OFF CACHE INTERNAL "")
+set(protobuf_LOCAL_DEPENDENCIES_ONLY  ON  CACHE INTERNAL "")
+set(protobuf_FORCE_FETCH_DEPENDENCIES OFF CACHE INTERNAL "")
+if(MSVC)
+set(protobuf_MSVC_STATIC_RUNTIME OFF CACHE BOOL "" FORCE)
+endif()
+add_subdirectory(protobuf EXCLUDE_FROM_ALL)
+
 # cpp-httplib
 add_library(Cpp_Httplib INTERFACE)
 target_include_directories(Cpp_Httplib INTERFACE cpp-httplib/)

@@ -33,6 +33,9 @@ fi
 
 bash "$project_root/runtime/scripts/build-fexcore-smoke-aarch64.sh"
 
+# ShadNet protobuf sources are generated at build time; a cross build needs a host protoc.
+host_protoc=$(bash "$project_root/runtime/scripts/build-host-protoc.sh" | tail -n 1)
+
 arm64_xext_lib=/usr/lib/aarch64-linux-gnu/libXext.so
 if [[ ! -e "$arm64_xext_lib" ]]; then
   arm64_xext_lib=/usr/lib/aarch64-linux-gnu/libXext.so.6
@@ -71,6 +74,7 @@ cmake -S "$project_root" -B "$build_dir" -G Ninja \
   -DX11_Xext_LIB:FILEPATH="$arm64_xext_lib" \
   -DXEXT_LIB:FILEPATH="$arm64_xext_lib" \
   -DIMGUI_FONT_EMBED_EXECUTABLE="$host_font_embed" \
+  -DSHADNET_PROTOC_EXECUTABLE="$host_protoc" \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_CXX_SCAN_FOR_MODULES=OFF \
   -DCMAKE_AR="$llvm_ar" \

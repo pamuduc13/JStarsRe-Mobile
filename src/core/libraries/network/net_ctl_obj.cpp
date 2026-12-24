@@ -7,6 +7,7 @@
 #include "core/libraries/network/net_ctl_codes.h"
 #include "core/libraries/network/net_ctl_obj.h"
 #include "core/tls.h"
+#include "core/guest_cpu/guest_invoke.h"
 
 namespace Libraries::NetCtl {
 
@@ -51,7 +52,7 @@ void NetCtlInternal::CheckCallback() {
                            : ORBIS_NET_CTL_EVENT_TYPE_DISCONNECTED;
     for (const auto [func, arg] : callbacks) {
         if (func != nullptr) {
-            func(event, arg);
+            Core::InvokeGuest(func, "netctl callback", event, arg);
         }
     }
 }
@@ -63,7 +64,7 @@ void NetCtlInternal::CheckNpToolkitCallback() {
                            : ORBIS_NET_CTL_EVENT_TYPE_DISCONNECTED;
     for (const auto [func, arg] : nptool_callbacks) {
         if (func != nullptr) {
-            func(event, arg);
+            Core::InvokeGuest(func, "netctl callback", event, arg);
         }
     }
 }

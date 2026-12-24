@@ -45,6 +45,7 @@
 #include "core/file_sys/fs.h"
 #include "core/libraries/kernel/kernel.h"
 #include "core/libraries/libs.h"
+#include "core/libraries/np/np_handler/np_handler.h"
 #include "core/libraries/np/np_trophy.h"
 #include "core/libraries/save_data/save_backup.h"
 #include "core/linker.h"
@@ -169,6 +170,7 @@ std::map<s32, std::string> ExtractTrophies(const std::filesystem::path& npbind_p
         LOG_WARNING(Common_Filesystem, "No NPCommIDs in npbind.dat");
         return trophy_index_map;
     }
+    Common::ElfInfo::Instance().SetNpCommIds(np_comm_ids);
 
     if (!std::filesystem::exists(trophy_dir)) {
         LOG_WARNING(Common_Filesystem, "Game does not contain a trophy directory");
@@ -712,6 +714,7 @@ void Emulator::Restart(std::filesystem::path eboot_path,
 
     LOG_INFO(Common, "Restarting the emulator with args: {}", fmt::join(args, " "));
     Libraries::SaveData::Backup::StopThread();
+    Libraries::Np::NpHandler::GetInstance().Shutdown();
     Common::Log::Shutdown();
 
     auto& ipc = IPC::Instance();

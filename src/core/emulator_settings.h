@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <filesystem>
 #include <functional>
 #include <memory>
@@ -183,7 +184,10 @@ struct GeneralSettings {
     Setting<bool> show_fps_counter{false};
     Setting<int> console_language{1};
     Setting<int> big_picture_scale{1000};
-    Setting<std::string> shadnet_server{""};
+    Setting<std::string> shadnet_server{"srv.shadps4.net:31313"};
+    Setting<std::string> shadnet_webapi_server{"http://srv.shadps4.net:31315"};
+    Setting<int> p2p_port{3658}; // 0 = any free port; 3658 is the PS4 default
+    Setting<bool> disable_https{false};
     Setting<std::string> signaling_addr{""};
     Setting<u16> signaling_port{};
     Setting<bool> enable_upnp{true};
@@ -208,7 +212,12 @@ struct GeneralSettings {
                                            &GeneralSettings::connected_to_network),
             make_override<GeneralSettings>("signaling_addr", &GeneralSettings::signaling_addr),
             make_override<GeneralSettings>("signaling_port", &GeneralSettings::signaling_port),
-            make_override<GeneralSettings>("enable_upnp", &GeneralSettings::enable_upnp)};
+            make_override<GeneralSettings>("enable_upnp", &GeneralSettings::enable_upnp),
+            make_override<GeneralSettings>("shadnet_server", &GeneralSettings::shadnet_server),
+            make_override<GeneralSettings>("shadnet_webapi_server",
+                                           &GeneralSettings::shadnet_webapi_server),
+            make_override<GeneralSettings>("p2p_port", &GeneralSettings::p2p_port),
+            make_override<GeneralSettings>("disable_https", &GeneralSettings::disable_https)};
     }
 };
 
@@ -219,7 +228,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(GeneralSettings, install_dirs, addon_install_
                                    trophy_notification_side, connected_to_network,
                                    discord_rpc_enabled, show_fps_counter, console_language,
                                    big_picture_scale, shadnet_server, signaling_addr,
-                                   signaling_port, enable_upnp)
+                                   signaling_port, enable_upnp, shadnet_webapi_server, p2p_port,
+                                   disable_https)
 
 // -------------------------------
 // Log settings
@@ -523,6 +533,9 @@ private:
     VulkanSettings m_vulkan{};
     ConfigMode m_configMode{ConfigMode::Default};
 
+    // Runtime-only override: when true, IsShadNetEnabled() reports false for the rest of this run.
+    std::atomic<bool> m_shadnet_session_disabled{false};
+
     bool m_loaded{false};
 
     static std::shared_ptr<EmulatorSettingsImpl> s_instance;
@@ -601,7 +614,22 @@ public:
     SETTING_FORWARD_BOOL(m_general, Neo, neo_mode)
     SETTING_FORWARD_BOOL(m_general, DevKit, dev_kit_mode)
     SETTING_FORWARD(m_general, ExtraDmemInMBytes, extra_dmem_in_mbytes)
-    SETTING_FORWARD_BOOL(m_general, ShadNetEnabled, shad_net_enabled)
+    bool IsShadNetEnabled() const {
+        return m_general.shad_net_enabled.get(m_configMode) &&
+               !m_shadnet_session_disabled.load(std::memory_order_relaxed);
+    }
+    void SetShadNetEnabled(bool v, bool specific = false) {
+        m_general.shad_net_enabled.set(v, specific);
+    }
+    bool IsShadNetEnabledSetting() const {
+        return m_general.shad_net_enabled.get(m_configMode);
+    }
+    void SetShadNetSessionDisabled(bool v) {
+        m_shadnet_session_disabled.store(v, std::memory_order_relaxed);
+    }
+    bool IsShadNetSessionDisabled() const {
+        return m_shadnet_session_disabled.load(std::memory_order_relaxed);
+    }
     SETTING_FORWARD_BOOL(m_general, TrophyPopupDisabled, trophy_popup_disabled)
     SETTING_FORWARD(m_general, TrophyNotificationDuration, trophy_notification_duration)
     SETTING_FORWARD(m_general, TrophyNotificationSide, trophy_notification_side)
@@ -615,6 +643,9 @@ public:
     SETTING_FORWARD(m_general, SignalingAddr, signaling_addr)
     SETTING_FORWARD(m_general, SignalingPort, signaling_port)
     SETTING_FORWARD_BOOL(m_general, UPnPEnabled, enable_upnp)
+    SETTING_FORWARD(m_general, ShadNetWebApiServer, shadnet_webapi_server)
+    SETTING_FORWARD(m_general, P2PPort, p2p_port)
+    SETTING_FORWARD_BOOL(m_general, ForcedHttpsDisabled, disable_https)
 
     // Log settings
     SETTING_FORWARD_BOOL(m_log, LogAppend, append)

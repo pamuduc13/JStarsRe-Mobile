@@ -27,7 +27,8 @@
 #include "core/libraries/kernel/threads/pthread.h"
 #include "core/libraries/kernel/time.h"
 #include "core/libraries/libs.h"
-#include "core/libraries/network/sys_net.h"
+#include "core/libraries/net/net.h"
+#include "core/libraries/net/net_kernel.h"
 
 #ifdef _WIN64
 #include <Rpc.h>
@@ -35,8 +36,6 @@
 #include <uuid/uuid.h>
 #endif
 #include <common/singleton.h>
-#include <core/libraries/network/net_error.h>
-#include <core/libraries/network/sockets.h>
 #include <core/linker.h>
 #include "aio.h"
 
@@ -471,6 +470,9 @@ void RegisterLib(Core::Loader::SymbolsResolver* sym) {
     service_thread = std::jthread{KernelServiceThread};
     g_environ.emplace_back(nullptr);
 
+    // Before any socket exists: net ids are file descriptors from the kernel's table.
+    Libraries::Net::InstallKernelIntegration();
+
     Libraries::Kernel::RegisterFileSystem(sym);
     Libraries::Kernel::RegisterTime(sym);
     Libraries::Kernel::RegisterThreads(sym);
@@ -528,6 +530,7 @@ void RegisterLib(Core::Loader::SymbolsResolver* sym) {
     LIB_FUNCTION("Ez8xjo9UF4E", "libkernel", 1, "libkernel", Libraries::Net::sys_recv);
     LIB_FUNCTION("lUk6wrGXyMw", "libkernel", 1, "libkernel", Libraries::Net::sys_recvfrom);
 
+    LIB_FUNCTION("TUuiYS2kE8s", "libScePosix", 1, "libkernel", Libraries::Net::sys_shutdown);
     LIB_FUNCTION("TU-d9PfIHPM", "libScePosix", 1, "libkernel", Libraries::Net::sys_socket);
     LIB_FUNCTION("fZOeZIOEmLw", "libScePosix", 1, "libkernel", Libraries::Net::sys_send);
     LIB_FUNCTION("oBr313PppNE", "libScePosix", 1, "libkernel", Libraries::Net::sys_sendto);

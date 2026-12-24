@@ -76,6 +76,7 @@ class ElfInfo {
     std::filesystem::path splash_path{};
     std::filesystem::path game_folder{};
     std::map<s32, std::string> trophy_index_map{};
+    std::vector<std::string> npCommIds{};
 
 public:
     static constexpr u32 FW_100 = 0x1000000;
@@ -147,6 +148,14 @@ public:
 
     [[nodiscard]] const std::map<s32, std::string>& GetTrophyIndexMap() const {
         return trophy_index_map;
+    }
+
+    [[nodiscard]] const std::vector<std::string>& GetNpCommIds() const {
+        return npCommIds;
+    }
+
+    void SetNpCommIds(std::vector<std::string> ids) {
+        npCommIds = std::move(ids);
     }
 };
 
