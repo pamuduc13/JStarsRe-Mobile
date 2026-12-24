@@ -3,7 +3,15 @@ set -euo pipefail
 
 PROJECT_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 LOCK_PATH="${PROJECT_ROOT}/runtime/locks/components.lock.json"
-FEX_SOURCE="${PROJECT_ROOT}/runtime/sources/fex"
+# The guest engine (src/core/fex) targets the AetherPS4 FEXCore fork, which carries the
+# BUILD_FEXCORE_ONLY option plus the JIT buffer-reuse/safepoint hooks the engine uses.
+# Set BACHATA_FEX_SOURCE=upstream for the old pinned FEX checkout + patch.
+FEX_SOURCE_KIND="${BACHATA_FEX_SOURCE:-darwin}"
+if [[ "${FEX_SOURCE_KIND}" == upstream ]]; then
+  FEX_SOURCE="${PROJECT_ROOT}/runtime/sources/fex"
+else
+  FEX_SOURCE="${PROJECT_ROOT}/runtime/sources/fexcore-darwin"
+fi
 BUILD_DIR="${PROJECT_ROOT}/runtime/build/fexcore-smoke-build"
 STAGE_DIR="${PROJECT_ROOT}/runtime/build/fexcore-smoke-stage"
 PATCH_PATH="${PROJECT_ROOT}/runtime/patches/fex-fexcore-only.patch"
@@ -30,6 +38,7 @@ cleanup_patch() {
 }
 trap cleanup_patch EXIT
 
+if [[ "${FEX_SOURCE_KIND}" == upstream ]]; then
 mapfile -t FEX_LOCK < <(node -e '
 const { readFileSync } = require("node:fs");
 const lock = JSON.parse(readFileSync(process.argv[1], "utf8"));
@@ -72,6 +81,7 @@ git -C "${FEX_SOURCE}" submodule foreach --quiet --recursive '
 git -C "${FEX_SOURCE}" apply --check "${PATCH_PATH}"
 git -C "${FEX_SOURCE}" apply "${PATCH_PATH}"
 PATCH_APPLIED=1
+fi
 
 cmake -S "${FEX_SOURCE}" -B "${BUILD_DIR}" -G Ninja \
   -DCMAKE_SYSTEM_NAME=Linux \

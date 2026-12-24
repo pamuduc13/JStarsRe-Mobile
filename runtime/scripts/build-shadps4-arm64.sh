@@ -81,7 +81,7 @@ cmake -S "$project_root" -B "$build_dir" -G Ninja \
   -DCMAKE_CXX_COMPILER_RANLIB="$llvm_ranlib" \
     -DENABLE_BACHATA_RUNTIME=ON \
     -DENABLE_FEX_GUEST_CPU=ON \
-    -DFEXCORE_GUEST_CPU_SOURCE_DIR="$project_root/runtime/sources/fex" \
+    -DFEXCORE_GUEST_CPU_SOURCE_DIR="$project_root/runtime/sources/${BACHATA_FEX_SOURCE_DIR:-fexcore-darwin}" \
     -DFEXCORE_GUEST_CPU_BUILD_DIR="$project_root/runtime/build/fexcore-smoke-build" \
   -DENABLE_USERFAULTFD=OFF \
   -DENABLE_DISCORD_RPC=OFF \

@@ -163,7 +163,12 @@ void SetHgsCheckpoint(HgsCheckpoint value) noexcept {
 // does not claim for anything guest-visible -- checked every case there before picking it, so
 // this cannot collide with a game installing its own handler for a signal number it expects to
 // mean something on real hardware.
+#ifdef SIGINFO
 constexpr int kSafepointSignal = SIGINFO;
+#else
+// Linux/Android have no SIGINFO; SIGPWR is likewise unclaimed by the guest signal mapping.
+constexpr int kSafepointSignal = SIGPWR;
+#endif
 std::atomic<int> g_safepoint_paused_count {0};
 std::atomic<bool> g_safepoint_resume {false};
 std::atomic<bool> g_safepoint_handler_installed {false};
