@@ -50,7 +50,23 @@ cmake -S runtime/sources/fexcore-darwin -B "$fex_build_dir" -G Ninja \
   -DENABLE_VIXL_SIMULATOR=OFF \
   -DENABLE_ZYDIS=OFF \
   -DENABLE_FEXCORE_PROFILER=OFF
-cmake --build "$fex_build_dir" --parallel
+# With BUILD_FEXCORE_ONLY and no smoke executable, FEXCore and its tools libraries are
+# EXCLUDE_FROM_ALL, so name the static libraries shadPS4 links (see FEXCORE_GUEST_CPU_LIBRARIES).
+fex_libs=(
+  FEXCore/Source/libFEXCore.a
+  Source/Common/libCommon.a
+  Source/Tools/CommonTools/libCommonTools.a
+  FEXCore/Source/libJemallocLibs.a
+  Source/Common/cpp-optparse/libcpp-optparse.a
+  External/tiny-json/libtiny-json.a
+  FEXCore/Source/libFEXCore_Base.a
+  External/fmt/libfmt.a
+  External/xxhash/cmake_unofficial/libxxhash.a
+  External/cephes/libcephes_128bit.a
+  External/SoftFloat-3e/libsoftfloat_3e.a
+  External/rpmalloc/librpmalloc.a
+)
+cmake --build "$fex_build_dir" --parallel -- "${fex_libs[@]}"
 
 echo "== host protoc"
 host_protoc=$(bash runtime/scripts/build-host-protoc.sh | tail -n 1)
