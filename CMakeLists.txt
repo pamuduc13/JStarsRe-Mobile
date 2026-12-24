@@ -1441,6 +1441,7 @@ if (ENABLE_FEX_GUEST_CPU)
         FEXCORE_HAS_PRESERVE_ALL_ATTR=1
         FEX_DISABLE_TELEMETRY=1
         FEX_HAS_PRESERVE_ALL_ATTR=1
+        ARCHITECTURE_arm64=1
     )
     target_compile_options(shadps4 PRIVATE
         "-DFEXCORE_PRESERVE_ALL_ATTR=__attribute__((preserve_all))"
