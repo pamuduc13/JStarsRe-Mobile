@@ -84,7 +84,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Fetch app submodules
-        run: git submodule update --init --recursive --depth 1 externals/winlator-app
+        run: git submodule update --init --recursive --depth 1 externals/winlator-app externals/libdeflate
 
       - uses: actions/download-artifact@v4
         if: ${{ needs.runtime.result == 'success' }}
