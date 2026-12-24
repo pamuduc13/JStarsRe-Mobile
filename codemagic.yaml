@@ -10,6 +10,12 @@ workflows:
       xcode: latest
       vars:
         IOS_TARGET: "18.0"
+        CCACHE_DIR: $HOME/.ccache
+        CCACHE_MAXSIZE: 3G
+    cache:
+      cache_paths:
+        - $HOME/.ccache
+        - $CM_BUILD_DIR/runtime/build/host-protoc
     scripts:
       - name: Tools
         script: |
