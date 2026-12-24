@@ -78,10 +78,16 @@ GuestExecutionResult FexGuestCpuBackend::Run(Thread& thread) {
 
 GuestExecutionResult FexGuestCpuBackend::CallGuest(
     std::uintptr_t rip, std::span<const std::uint64_t> arguments) {
+    return CallGuest(rip, arguments, {});
+}
+
+GuestExecutionResult FexGuestCpuBackend::CallGuest(
+    std::uintptr_t rip, std::span<const std::uint64_t> arguments,
+    std::span<const std::array<std::uint64_t, 2>> vector_arguments) {
     if (engine == nullptr) {
         return GuestExecutionFailure{GuestExecutionStage::Teardown, ESHUTDOWN};
     }
-    auto result = engine->CallGuest(rip, arguments);
+    auto result = engine->CallGuest(rip, arguments, vector_arguments);
     if (const auto* failure = std::get_if<AetherPS4::Fex::EngineFailure>(&result)) {
         return ToGuestFailure(*failure);
     }

@@ -4,6 +4,7 @@
 #include "../guest_cpu/guest_cpu.h"
 #include "../guest_cpu/hle_call_adapter.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -149,6 +150,11 @@ public:
   EngineResult<Core::GuestExecutionState> Run(Thread& thread);
   EngineResult<Core::GuestExecutionState> CallGuest(std::uintptr_t rip,
                                                std::span<const std::uint64_t> arguments);
+  // Same as CallGuest, but also loads xmm0..xmm7 (low 128 bits) with SysV vector
+  // arguments, for guest functions that take float/double parameters.
+  EngineResult<Core::GuestExecutionState> CallGuest(
+      std::uintptr_t rip, std::span<const std::uint64_t> arguments,
+      std::span<const std::array<std::uint64_t, 2>> vector_arguments);
   EngineResult<bool> Invalidate(Thread& thread, std::uintptr_t begin, std::size_t size);
   EngineResult<bool> DestroyThread(Thread*& thread);
   EngineResult<bool> Shutdown();

@@ -1,0 +1,7 @@
+{
+  "repository": "https://github.com/shadps4-emu/shadPS4.git",
+  "commit": "91e6afa69b0a64b0afaa0281b80f8fbb0cd88136",
+  "license": "GPL-2.0-or-later",
+  "backend": "shadPS4 compatibility core with Project Recomp title-specific entry point",
+  "verification": "See docs/reports/workbench-validation.json"
+}

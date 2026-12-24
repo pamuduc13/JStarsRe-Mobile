@@ -385,6 +385,48 @@ std::optional<GuestExecutionFailure> Linker::InitializeFexRuntime() {
     return std::nullopt;
 }
 
+VAddr Linker::RegisterHostCallback(std::shared_ptr<GuestCpu::HleCallAdapter> adapter,
+                                   std::string_view name) {
+    if (adapter == nullptr) return 0;
+    auto registered = m_hle_symbols.GetHleCallRegistry().Register(std::move(adapter), name);
+    if (registered == nullptr) return 0;
+    std::scoped_lock lock{m_fex_runtime_mutex};
+    if (m_hle_veneers == nullptr) {
+        m_hle_veneers = std::make_unique<GuestCpu::HleVeneerAllocator>();
+    }
+    const auto veneer = m_hle_veneers->Allocate(*registered);
+    if (const auto* failure = std::get_if<GuestCpu::HleVeneerFailure>(&veneer)) {
+        LOG_ERROR(Core_Linker, "Unable to allocate host callback veneer for {}: {}", name,
+                  failure->error);
+        return 0;
+    }
+    return std::get<u64>(veneer);
+}
+
+Linker::GuestCallStateResult Linker::CallGuestWithVectors(
+    VAddr entry, std::span<const u64> arguments,
+    std::span<const std::array<u64, 2>> vector_arguments) {
+    if (const auto failure = InitializeFexRuntime()) return *failure;
+    auto nested = m_fex_backend->CallGuest(entry, arguments, vector_arguments);
+    if (const auto* state = std::get_if<GuestExecutionState>(&nested)) {
+        return *state;
+    }
+    const auto failure = std::get<GuestExecutionFailure>(nested);
+    // Not on a guest thread: integer-only calls can still run on a temporary guest stack.
+    if (failure.Stage == GuestExecutionStage::Thread && failure.Error == ENXIO &&
+        vector_arguments.empty()) {
+        const auto result = RunGuestFunction(entry, arguments);
+        if (const auto* value = std::get_if<u64>(&result)) {
+            GuestExecutionState state{};
+            state.Gpr[0] = *value;
+            state.StopReason = GuestStopReason::Returned;
+            return state;
+        }
+        return std::get<GuestExecutionFailure>(result);
+    }
+    return failure;
+}
+
 Linker::GuestFunctionResult Linker::RunGuestFunction(VAddr entry,
                                                       std::span<const u64> arguments,
                                                       VAddr stack_top) {

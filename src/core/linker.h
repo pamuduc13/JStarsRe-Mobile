@@ -4,6 +4,9 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
+#include <memory>
+#include <string_view>
 #include <mutex>
 #include <optional>
 #include <span>
@@ -17,6 +20,7 @@
 
 #ifdef SHADPS4_ENABLE_FEX_GUEST_CPU
 namespace Core::GuestCpu {
+class HleCallAdapter;
 class HleGuestBridge;
 class HleVeneerAllocator;
 } // namespace Core::GuestCpu
@@ -180,6 +184,19 @@ public:
     GuestFunctionResult RunGuestFunction(VAddr entry, std::span<const u64> arguments = {},
                                          VAddr stack_top = 0);
     GuestFunctionResult RunGuestMain(EntryParams* params);
+
+    // Makes a typed host function callable from guest x86-64 code (mods that patch
+    // guest code to jump into native callbacks). Returns the guest address of a veneer
+    // that enters `adapter` through the FEX HLE bridge, or 0 on failure.
+    VAddr RegisterHostCallback(std::shared_ptr<Core::GuestCpu::HleCallAdapter> adapter,
+                               std::string_view name);
+    // Nested guest call that also loads xmm0..xmm7 with SysV vector arguments and returns
+    // the whole register state (rax in Gpr[0], xmm0 in Xmm[0]).
+    using GuestCallStateResult =
+        std::variant<Core::GuestExecutionState, Core::GuestExecutionFailure>;
+    GuestCallStateResult CallGuestWithVectors(
+        VAddr entry, std::span<const u64> arguments,
+        std::span<const std::array<u64, 2>> vector_arguments);
 #endif
 
 private:

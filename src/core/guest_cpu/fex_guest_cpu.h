@@ -40,6 +40,8 @@ public:
     GuestExecutionResult Run(Thread& thread);
     GuestExecutionResult CallGuest(std::uintptr_t rip,
                                    std::span<const std::uint64_t> arguments);
+    GuestExecutionResult CallGuest(std::uintptr_t rip, std::span<const std::uint64_t> arguments,
+                                   std::span<const std::array<std::uint64_t, 2>> vector_arguments);
     OperationResult Invalidate(Thread& thread, std::uintptr_t begin, std::size_t size);
     OperationResult DestroyThread(std::unique_ptr<Thread>& thread);
     GuestExecutionResult Run(const GuestExecutionRequest& request) override;

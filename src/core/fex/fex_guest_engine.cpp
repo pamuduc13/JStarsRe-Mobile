@@ -2394,6 +2394,12 @@ EngineResult<Core::GuestExecutionState> GuestEngine::Run(Thread& thread) {
 
 EngineResult<Core::GuestExecutionState> GuestEngine::CallGuest(
     std::uintptr_t rip, std::span<const std::uint64_t> arguments) {
+  return CallGuest(rip, arguments, {});
+}
+
+EngineResult<Core::GuestExecutionState> GuestEngine::CallGuest(
+    std::uintptr_t rip, std::span<const std::uint64_t> arguments,
+    std::span<const std::array<std::uint64_t, 2>> vector_arguments) {
   if (ImplState == nullptr || ImplState->Context == nullptr || ImplState->Syscalls == nullptr) {
     return Failure(EngineStage::Teardown, ESHUTDOWN);
   }
@@ -2402,8 +2408,14 @@ EngineResult<Core::GuestExecutionState> GuestEngine::CallGuest(
   const auto executable = ImplState->Syscalls->QueryGuestExecutableRange(thread, rip);
   if (executable.Size == 0) return Failure(EngineStage::Mapping, EFAULT);
   if (arguments.size() > 7) return Failure(EngineStage::Request, E2BIG);
+  if (vector_arguments.size() > 8) return Failure(EngineStage::Request, E2BIG);
 
   auto& frame = thread->CurrentFrame->State;
+  // Same register-file layout the HLE frame copy uses (xmm.sse), low 128 bits only.
+  for (size_t index = 0; index < vector_arguments.size(); ++index) {
+    frame.xmm.sse.data[index][0] = vector_arguments[index][0];
+    frame.xmm.sse.data[index][1] = vector_arguments[index][1];
+  }
   constexpr std::array<size_t, 6> argumentRegisters {
       FEXCore::X86State::REG_RDI, FEXCore::X86State::REG_RSI, FEXCore::X86State::REG_RDX,
       FEXCore::X86State::REG_RCX, FEXCore::X86State::REG_R8, FEXCore::X86State::REG_R9,
