@@ -391,3 +391,9 @@ inline std::shared_ptr<HleCallAdapter> MakeUnsupportedHleCallAdapter() {
 }
 
 } // namespace Core::GuestCpu
+
+// The tree was partly renamed from Core::GuestCpu to AetherPS4::GuestCpu; let names
+// qualified either way resolve to the same declarations.
+namespace AetherPS4::GuestCpu {
+using namespace ::Core::GuestCpu;
+} // namespace AetherPS4::GuestCpu

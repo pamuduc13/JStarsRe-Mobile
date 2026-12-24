@@ -638,6 +638,7 @@ if (BUILD_FEXCORE_ONLY)
       target_include_directories(fexcore-guest-harness PRIVATE
         "${FEXCORE_PROJECT_SOURCE_DIR}"
         "${CMAKE_BINARY_DIR}/generated"
+        "${CMAKE_SOURCE_DIR}/FEXCore/Source"
         "${CMAKE_SOURCE_DIR}/Source/Tools/CommonTools")
       target_link_libraries(fexcore-guest-harness PRIVATE
         FEXCore Common CommonTools JemallocLibs ${PTHREAD_LIB})

@@ -9,7 +9,7 @@ index 1d848401c..392a1deb6 100644
 +set(FEXCORE_GUEST_HARNESS_SOURCES "" CACHE STRING "Semicolon-separated absolute guest harness sources")
 +set(FEXCORE_PROJECT_SOURCE_DIR "" CACHE PATH "Embedding project source directory")
  option(ENABLE_CLANG_THUNKS "Build thunks with clang" TRUE)
-@@ -601,4 +605,45 @@ add_subdirectory(FEXHeaderUtils/)
+@@ -601,4 +605,46 @@ add_subdirectory(FEXHeaderUtils/)
  add_subdirectory(CodeEmitter/)
 -add_subdirectory(FEXCore/)
 -
@@ -46,6 +46,7 @@ index 1d848401c..392a1deb6 100644
 +    target_include_directories(fexcore-guest-harness PRIVATE
 +      "${FEXCORE_PROJECT_SOURCE_DIR}"
 +      "${CMAKE_BINARY_DIR}/generated"
++      "${CMAKE_SOURCE_DIR}/FEXCore/Source"
 +      "${CMAKE_SOURCE_DIR}/Source/Tools/CommonTools")
 +    target_link_libraries(fexcore-guest-harness PRIVATE
 +      FEXCore Common CommonTools JemallocLibs ${PTHREAD_LIB})
