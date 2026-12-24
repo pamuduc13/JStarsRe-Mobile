@@ -20,6 +20,8 @@
 	<string>1.2.0</string>
 	<key>CFBundleVersion</key>
 	<string>12</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Online matches connect directly to other players and may use your router (UPnP) to open a port.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UILaunchScreen</key>
