@@ -21,7 +21,7 @@ env:
 
 jobs:
   ipa:
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
@@ -49,68 +49,10 @@ jobs:
           key: ios-${{ runner.os }}
           max-size: 2G
 
-      - name: Build FEXCore (arm64-apple-ios)
-        run: |
-          cmake -S runtime/sources/fexcore-darwin -B "$FEX_BUILD_DIR" -G Ninja \
-            -DCMAKE_SYSTEM_NAME=iOS \
-            -DCMAKE_OSX_ARCHITECTURES=arm64 \
-            -DCMAKE_OSX_DEPLOYMENT_TARGET=$IOS_TARGET \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DTUNE_CPU=none \
-            -DBUILD_FEXCORE_ONLY=ON \
-            -DBUILD_FEXCORE_SMOKE=OFF \
-            -DFEXCORE_PROJECT_SOURCE_DIR="$PWD/src" \
-            -DBUILD_TESTING=OFF \
-            -DBUILD_FEX_LINUX_TESTS=OFF \
-            -DBUILD_THUNKS=OFF \
-            -DBUILD_FEXCONFIG=OFF \
-            -DENABLE_CCACHE=OFF \
-            -DENABLE_GDB_SYMBOLS=OFF \
-            -DENABLE_LTO=OFF \
-            -DENABLE_JEMALLOC_GLIBC_ALLOC=OFF \
-            -DENABLE_OFFLINE_TELEMETRY=OFF \
-            -DENABLE_VIXL_DISASSEMBLER=OFF \
-            -DENABLE_VIXL_SIMULATOR=OFF \
-            -DENABLE_ZYDIS=OFF \
-            -DENABLE_FEXCORE_PROFILER=OFF
-          cmake --build "$FEX_BUILD_DIR" --parallel
-          find "$FEX_BUILD_DIR" -name '*.a' -not -path '*/CMakeFiles/*' | sort
-
-      - name: Build host protoc
-        run: echo "HOST_PROTOC=$(bash runtime/scripts/build-host-protoc.sh | tail -n 1)" >> "$GITHUB_ENV"
-
-      - name: Configure shadps4_ios
-        run: |
-          cmake -S . -B "$BUILD_DIR" -G Ninja \
-            -DCMAKE_SYSTEM_NAME=iOS \
-            -DCMAKE_OSX_ARCHITECTURES=arm64 \
-            -DCMAKE_OSX_DEPLOYMENT_TARGET=$IOS_TARGET \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DENABLE_SHADPS4_IOS_LIB=ON \
-            -DENABLE_FEX_GUEST_CPU=ON \
-            -DFEXCORE_GUEST_CPU_SOURCE_DIR="$PWD/runtime/sources/fexcore-darwin" \
-            -DFEXCORE_GUEST_CPU_BUILD_DIR="$PWD/$FEX_BUILD_DIR" \
-            -DSHADNET_PROTOC_EXECUTABLE="$HOST_PROTOC" \
-            -DENABLE_DISCORD_RPC=OFF \
-            -DENABLE_UPDATER=OFF \
-            -DENABLE_TESTS=OFF
-
-      - name: Build shadps4_ios
-        run: |
-          cmake --build "$BUILD_DIR" --target shadps4_ios --parallel 2>&1 | tee build-ios.log
-          exit ${PIPESTATUS[0]}
-
-      - name: Generate Xcode project
-        run: ruby generate_project.rb
-
       - name: Build IPA
-        run: |
-          mkdir -p dist
-          bash runtime/scripts/build-ipa.sh "$PWD/dist"
-          mv dist/AetherPS4-iOS.ipa "dist/JStarsRe-iOS-unsigned.ipa"
-          ls -la dist
+        env:
+          SKIP_SUBMODULES: '1'
+        run: bash runtime/scripts/build-ios-ipa-ci.sh "$PWD/dist"
 
       - uses: actions/upload-artifact@v4
         with:

@@ -6,7 +6,7 @@ name: Android APK
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'AetherPS4-iOS/**', '.github/workflows/ios.yml']
+    paths-ignore: ['**.md', 'AetherPS4-iOS/**', '.github/workflows/ios.yml', 'codemagic.yaml', 'runtime/scripts/build-ios-ipa-ci.sh', 'generate_project.rb']
   workflow_dispatch:
 
 concurrency:

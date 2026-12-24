@@ -1,0 +1,22 @@
+# Codemagic (codemagic.io) build of the unsigned iOS .ipa, for when GitHub's hosted
+# macOS runners are unavailable. Connect this repository in Codemagic and start the
+# "ios-ipa" workflow; the .ipa appears under the build's artifacts.
+workflows:
+  ios-ipa:
+    name: J-Stars Re iOS IPA (unsigned)
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      xcode: latest
+      vars:
+        IOS_TARGET: "18.0"
+    scripts:
+      - name: Tools
+        script: |
+          brew install ninja ccache || true
+          gem install xcodeproj --no-document || sudo gem install xcodeproj --no-document
+      - name: Build IPA
+        script: bash runtime/scripts/build-ios-ipa-ci.sh "$CM_BUILD_DIR/dist"
+    artifacts:
+      - dist/*.ipa
+      - build-ios.log
