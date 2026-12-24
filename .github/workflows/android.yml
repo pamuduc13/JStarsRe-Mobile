@@ -1,0 +1,122 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Builds the Android APK (arm64-v8a): the Debian/FEX runtime with the ARM64 shadPS4 core,
+# then the Kotlin app that bundles it. The APK is debug-signed so it installs directly.
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'AetherPS4-iOS/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  runtime:
+    name: Runtime (Debian container)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL \
+                      /usr/local/share/boost /usr/local/.ghcup /usr/share/swift
+          docker system prune -af || true
+          df -h /
+
+      - uses: actions/checkout@v4
+
+      - name: Fetch submodules
+        run: |
+          git submodule status | awk '{print $2}' \
+            | grep -v -E '^externals/mesa-kosmickrisp$' \
+            | xargs git submodule update --init --recursive --depth 1 --jobs 8
+
+      - name: Build runtime in debian:trixie
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src \
+            -e BACHATA_INSIDE_DEBIAN_CONTAINER=1 \
+            -e FAST_FDROID_BUILD=1 \
+            debian:trixie bash -euo pipefail -c '
+              bash runtime/scripts/install-debian-runtime-deps.sh
+              git config --global --add safe.directory "*"
+              bash runtime/scripts/build-runtime-debian.sh
+              node runtime/scripts/install-host-jnilibs.mjs
+            ' 2>&1 | tee runtime-build.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Fix ownership
+        if: always()
+        run: sudo chown -R "$(id -u):$(id -g)" .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-runtime
+          path: |
+            android/BachataS4/app/src/main/assets/runtime/
+            android/BachataS4/core/runtime/src/main/jniLibs/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-runtime-logs
+          path: runtime-build.log
+          if-no-files-found: ignore
+
+  apk:
+    name: APK (Gradle)
+    needs: runtime
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch app submodules
+        run: git submodule update --init --recursive --depth 1 externals/winlator-app
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-runtime
+          path: android/BachataS4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-37" "ndk;30.0.14904198" "cmake;3.22.1"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build APK
+        working-directory: android/BachataS4
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleFdroidDebug
+
+      - name: Collect APK
+        run: |
+          mkdir -p dist
+          find android/BachataS4/app/build/outputs/apk -name '*.apk' -exec cp {} dist/ \;
+          for f in dist/*.apk; do mv "$f" "dist/JStarsRe-Android-$(basename "$f")"; done
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JStarsRe-Android-apk
+          path: dist/*.apk
+          if-no-files-found: error
