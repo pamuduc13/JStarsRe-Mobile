@@ -108,7 +108,7 @@ if ! grep -Fq '#define SDL_VIDEO_DRIVER_X11_DYNAMIC_XEXT "libXext.so.6"' "$sdl_c
   exit 1
 fi
 
-cmake --build "$build_dir" --target shadps4
+cmake --build "$build_dir" --target shadps4 -- -k 0
 
 test -f "$binary"
 header=$(readelf -h "$binary")

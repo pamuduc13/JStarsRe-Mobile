@@ -283,7 +283,8 @@ void ReportCrash(void* raw_context, int signum, void* siginfo_ptr) {
     const uint64_t sp = (uint64_t)arm_thread_state64_get_sp(ts);
 #else
     auto* ctx = static_cast<const ucontext_t*>(raw_context);
-    const uint64_t* regs = ctx->uc_mcontext.regs;
+    // glibc declares regs as unsigned long long[31]; same width as uint64_t on aarch64.
+    const auto* regs = reinterpret_cast<const uint64_t*>(ctx->uc_mcontext.regs);
     const uint64_t pc = (uint64_t)ctx->uc_mcontext.pc;
     const uint64_t sp = (uint64_t)ctx->uc_mcontext.sp;
 #endif
