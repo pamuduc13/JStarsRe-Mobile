@@ -72,12 +72,10 @@ libs_group = project.main_group.new_group('Libs')
 build_dir = File.absolute_path('runtime/build/shadps4-ios')
 Dir.glob("#{build_dir}/**/*.a").each do |lib|
   next if lib.include?('CMakeFiles')
-  # No 'ffmpeg-' exclusion here: that was a workaround for a stale x86_64 ffmpeg
-  # build left over in this same build directory from an earlier (pre-iOS-cross-
-  # compile) configure. A clean `rm -rf` + reconfigure of runtime/build/shadps4-ios
-  # only ever produces genuine arm64 libraries (verified via `lipo -info` on every
-  # .a here), so excluding anything by path substring is unnecessary and would
-  # incorrectly drop the real iOS FFmpeg libs (externals/ffmpeg-94dde08/lib/*.a).
+  # externals/ffmpeg-core downloads the macOS prebuilt for any APPLE target; its
+  # objects are built for macOS and ld refuses them in an iOS binary. On iOS the
+  # FFmpeg symbols come from src/platform/ios/ffmpeg_stub.cpp inside libshadps4_ios.a.
+  next if lib.include?('/externals/ffmpeg-')
   lib_ref = libs_group.new_file(lib)
   app_target.frameworks_build_phase.add_file_reference(lib_ref, true)
 end
