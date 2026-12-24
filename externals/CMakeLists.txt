@@ -249,6 +249,12 @@ endif()
 
 # hwinfo
 set(HWINFO_STATIC ON)
+if (IOS)
+    # The battery, disk and mainboard probes need macOS-only IOKit APIs.
+    set(HWINFO_BATTERY OFF CACHE BOOL "" FORCE)
+    set(HWINFO_DISK OFF CACHE BOOL "" FORCE)
+    set(HWINFO_MAINBOARD OFF CACHE BOOL "" FORCE)
+endif()
 add_subdirectory(hwinfo)
 
 if (APPLE OR ${CMAKE_SYSTEM_NAME} STREQUAL "FreeBSD")
@@ -304,7 +310,18 @@ add_library(minimp3 INTERFACE)
 target_include_directories(minimp3 INTERFACE minimp3)
 
 # ImGuiFileDialog
-add_library(ImGuiFileDialog ImGuiFileDialog/ImGuiFileDialog.cpp)
+if (IOS)
+    # std::system is unavailable on iOS; create folders with std::filesystem instead.
+    file(READ ${CMAKE_CURRENT_SOURCE_DIR}/ImGuiFileDialog/ImGuiFileDialog.cpp IGFD_SOURCE)
+    string(REPLACE "std::system(buffer)"
+        "(std::filesystem::create_directories(vName) ? 0 : -1)" IGFD_SOURCE "${IGFD_SOURCE}")
+    set(IGFD_PATCHED_SOURCE ${CMAKE_CURRENT_BINARY_DIR}/ImGuiFileDialog_ios.cpp)
+    file(GENERATE OUTPUT ${IGFD_PATCHED_SOURCE} CONTENT "${IGFD_SOURCE}")
+    add_library(ImGuiFileDialog ${IGFD_PATCHED_SOURCE})
+    target_include_directories(ImGuiFileDialog PRIVATE ImGuiFileDialog/)
+else()
+    add_library(ImGuiFileDialog ImGuiFileDialog/ImGuiFileDialog.cpp)
+endif()
 target_compile_definitions(ImGuiFileDialog PRIVATE USE_STD_FILESYSTEM)
 target_include_directories(ImGuiFileDialog INTERFACE ImGuiFileDialog/)
 target_link_libraries(ImGuiFileDialog PRIVATE Dear_ImGui)
