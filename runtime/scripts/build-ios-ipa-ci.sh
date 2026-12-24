@@ -28,6 +28,7 @@ fi
 echo "== FEXCore (arm64-apple-ios)"
 cmake -S runtime/sources/fexcore-darwin -B "$fex_build_dir" -G Ninja \
   -DCMAKE_SYSTEM_NAME=iOS \
+  -DCMAKE_SYSTEM_PROCESSOR=arm64 \
   -DCMAKE_OSX_ARCHITECTURES=arm64 \
   -DCMAKE_OSX_DEPLOYMENT_TARGET="$ios_target" \
   -DCMAKE_BUILD_TYPE=Release \
@@ -57,6 +58,7 @@ host_protoc=$(bash runtime/scripts/build-host-protoc.sh | tail -n 1)
 echo "== shadps4_ios"
 cmake -S . -B "$build_dir" -G Ninja \
   -DCMAKE_SYSTEM_NAME=iOS \
+  -DCMAKE_SYSTEM_PROCESSOR=arm64 \
   -DCMAKE_OSX_ARCHITECTURES=arm64 \
   -DCMAKE_OSX_DEPLOYMENT_TARGET="$ios_target" \
   -DCMAKE_BUILD_TYPE=Release \
