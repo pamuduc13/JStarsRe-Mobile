@@ -217,8 +217,11 @@
 #define META_END_NAMESPACE_CONTAINER
 #endif
 
-#if defined(_LIBCPP_VERSION) && _LIBCPP_VERSION >= 4000
+// Newer libc++ (Xcode 27) removed _LIBCPP_TEMPLATE_VIS; fall back to no attribute.
+#if defined(_LIBCPP_VERSION) && _LIBCPP_VERSION >= 4000 && defined(_LIBCPP_TEMPLATE_VIS)
 #define META_TEMPLATE_VIS _LIBCPP_TEMPLATE_VIS
+#elif defined(_LIBCPP_VERSION) && _LIBCPP_VERSION >= 4000
+#define META_TEMPLATE_VIS
 #elif defined(_LIBCPP_VERSION)
 #define META_TEMPLATE_VIS _LIBCPP_TYPE_VIS_ONLY
 #else
