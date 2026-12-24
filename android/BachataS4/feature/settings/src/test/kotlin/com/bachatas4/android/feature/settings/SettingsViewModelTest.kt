@@ -39,7 +39,7 @@ class SettingsViewModelTest {
     @Test
     fun exposesEveryCatalogEntryAndFiltersByNativeKey() {
         val viewModel = viewModel()
-        assertEquals(86, viewModel.state.value.settings.size)
+        assertEquals(91, viewModel.state.value.settings.size)
         viewModel.search("BOX64_LOG")
         assertTrue(viewModel.state.value.settings.isEmpty())
         viewModel.selectRuntime(SettingsRuntime.BOX64)

@@ -43,3 +43,50 @@ int bachata_set_primary_username(const char* new_name) {
 
     return UserManagement.RenameUser(kPrimaryUserId, new_name) ? 0 : 1;
 }
+
+int bachata_get_shadnet_account(char* npid_buf, int npid_buf_size, int* has_password) {
+    if (npid_buf == nullptr || npid_buf_size <= 0) {
+        return 1;
+    }
+    npid_buf[0] = '\0';
+    if (has_password != nullptr) {
+        *has_password = 0;
+    }
+
+    UserSettings.Load();
+    const User* user = UserManagement.GetUserByID(kPrimaryUserId);
+    if (user == nullptr) {
+        return 1;
+    }
+
+    std::snprintf(npid_buf, static_cast<size_t>(npid_buf_size), "%s", user->shadnet_npid.c_str());
+    if (has_password != nullptr) {
+        *has_password = user->shadnet_password.empty() ? 0 : 1;
+    }
+    return 0;
+}
+
+int bachata_set_shadnet_account(const char* npid, const char* password) {
+    if (npid == nullptr) {
+        return 1;
+    }
+
+    UserSettings.Load();
+    User* user = UserManagement.GetUserByID(kPrimaryUserId);
+    if (user == nullptr) {
+        return 1;
+    }
+
+    user->shadnet_npid = npid;
+    if (user->shadnet_npid.empty()) {
+        user->shadnet_password.clear();
+        user->shadnet_token.clear();
+        user->shadnet_enabled = false;
+    } else {
+        if (password != nullptr && password[0] != '\0') {
+            user->shadnet_password = password;
+        }
+        user->shadnet_enabled = !user->shadnet_password.empty();
+    }
+    return UserSettings.Save() ? 0 : 1;
+}
