@@ -72,6 +72,13 @@ cmake --build "$fex_build_dir" --parallel -- "${fex_libs[@]}"
 echo "== host protoc"
 host_protoc=$(bash runtime/scripts/build-host-protoc.sh | tail -n 1)
 
+echo "== host font embed"
+host_font_embed="$project_root/runtime/build/host-tools/Dear_ImGui_FontEmbed"
+mkdir -p "$(dirname "$host_font_embed")"
+xcrun --sdk macosx clang++ -std=c++17 -O2 \
+  externals/dear_imgui/misc/fonts/binary_to_compressed_c.cpp -o "$host_font_embed"
+test -x "$host_font_embed"
+
 echo "== shadps4_ios"
 cmake -S . -B "$build_dir" -G Ninja \
   -DCMAKE_SYSTEM_NAME=iOS \
@@ -86,6 +93,8 @@ cmake -S . -B "$build_dir" -G Ninja \
   -DFEXCORE_GUEST_CPU_SOURCE_DIR="$project_root/runtime/sources/fexcore-darwin" \
   -DFEXCORE_GUEST_CPU_BUILD_DIR="$project_root/$fex_build_dir" \
   -DSHADNET_PROTOC_EXECUTABLE="$host_protoc" \
+  -DIMGUI_FONT_EMBED_EXECUTABLE="$host_font_embed" \
+  -DALLOWS_ONESHOT_TIMERS_WITH_TIMEOUT_ZERO_EXITCODE=0 \
   -DENABLE_DISCORD_RPC=OFF \
   -DENABLE_UPDATER=OFF \
   -DENABLE_TESTS=OFF
